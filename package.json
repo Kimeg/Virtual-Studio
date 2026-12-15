@@ -1,0 +1,14 @@
+{
+  "name": "virtual-studio",
+  "version": "1.0.0",
+  "description": "Browser-based multi-track step sequencer and synthesizer (Web Audio API)",
+  "private": true,
+  "scripts": {
+    "build": "esbuild js/main.js --bundle --format=iife --outfile=dist/app.js",
+    "watch": "esbuild js/main.js --bundle --format=iife --outfile=dist/app.js --watch",
+    "serve": "python3 -m http.server 8000"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

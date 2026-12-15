@@ -20,25 +20,33 @@ Pick a genre, edit the pattern on a piano-roll grid, mix 11 synthesized instrume
 
 ## Getting started
 
-The app uses [ES modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules), which browsers block when a page is opened directly from disk (`file://`). Serve the folder over HTTP instead:
+**Just want to use it?** Open `index.html` in your browser. It loads a pre-built bundle (`dist/app.js`), so no server or install is needed.
+
+Browsers require a user gesture before audio can start, so sound begins when you press **Play** or click a note.
+
+### Developing
+
+The source lives in `js/` as ES modules. The page loads the bundled copy in `dist/`, so rebuild after editing any file in `js/`:
 
 ```bash
-# from the project root
-python3 -m http.server 8000
-# or
-npx serve .
+npm install        # once, installs esbuild
+npm run build      # js/ -> dist/app.js
+npm run watch      # rebuild automatically on save
 ```
 
-Then open <http://localhost:8000>.
+`dist/app.js` is committed on purpose so the app (and GitHub Pages) works without a build step. Remember to rebuild before committing.
 
-Browsers also require a user gesture before audio can start, so the sound begins when you press **Play** or click a note.
+> **Why a bundle?** Browsers block ES modules on `file://`, so opening a module-based page by double-click shows only the static HTML. The bundle avoids that. If you prefer to run the modules directly, serve the folder (`npm run serve`) and change the script tag in `index.html` to `<script type="module" src="js/main.js"></script>`.
 
 ## Project structure
 
 ```
 .
-├── index.html            Page markup (loads js/main.js as a module)
+├── index.html            Page markup (loads dist/app.js)
 ├── styles.css            Themes, layout, piano-roll styling
+├── package.json          Build scripts (esbuild)
+├── dist/
+│   └── app.js            Generated bundle of js/ (run `npm run build`)
 └── js/
     ├── main.js           Entry point: wires everything together
     ├── config.js         Shared constants (grid size, timing, defaults)
