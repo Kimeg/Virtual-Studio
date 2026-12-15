@@ -1,33 +1,128 @@
-# Virtual Studio 🎵
+# Virtual Studio
 
-Virtual Studio is a fully featured, browser-based multi-track Web Audio synthesizer, step sequencer, and orchestral engine[cite: 8]. It allows users to create, edit, and play back multi-instrument musical compositions directly in the browser with zero external dependencies[cite: 8, 10].
+A browser-based multi-track step sequencer and synthesizer built with vanilla JavaScript and the Web Audio API. No frameworks, no build step, no dependencies.
 
-![alt text](app.png)
+Pick a genre, edit the pattern on a piano-roll grid, mix 11 synthesized instruments, and (optionally) upload an MP3/WAV to make approximate stems you can play from the sequencer.
 
-## ✨ Key Features
+![alt text](./assets/images/app.png)
 
-* **Multi-Instrument Tracks & Orchestral Suite**: Includes standard core instruments (Drum kit, Digital piano, Electric guitar, Bass guitar) alongside a rich orchestral and brass selection featuring Trumpet, Trombone, Clarinet, Flute, Violin, Cello, and Saxophone[cite: 8].
-* **Advanced Piano Roll Editor**: An interactive grid supporting both straight and triplet note durations (ranging from 1/16 notes up to full 1-bar triplets)[cite: 6, 8, 10].
-* **Built-in Genre Presets**: Instantly load professionally arranged musical patterns for genres like Rock, Hip-hop, House, Funk, Reggae, and Pop ballad[cite: 8].
-* **Audio Lab & Stem Extraction**: Upload custom MP3 or WAV audio files to generate approximate frequency-filtered audio stems (drums, piano, guitar) for your workspace[cite: 8].
-* **Real-time Transport Controls**: Fully functional Play, Pause, Stop, Loop toggle, adjustable tempo (BPM), master volume control, and a real-time LCD playhead tracking bars and beats[cite: 6, 8, 10].
-* **Responsive Design & Theming**: Built with automatic light and dark mode support, fluid layout wrappers, and mobile-friendly channel strips[cite: 6, 8, 9].
+## Features
 
-## 📁 Project Structure
+- **11 instruments, all synthesized in the browser**: drum kit, digital piano, electric guitar, bass, trumpet, trombone, clarinet, flute, violin, cello and saxophone.
+- **Sound presets** per instrument (e.g. Studio kit / 808 kit, Warm piano / Bell keys, Clean guitar / Deep sub).
+- **Piano-roll editor** with two views: *All tracks* on one sheet, or a zoomed *Track editor*. Click or drag to draw notes, click a note to remove it.
+- **Straight and triplet note lengths**, from 1/16 up to a full bar.
+- **Genre examples**: Rock, Hip-hop, House, Funk, Reggae, Pop ballad, or a blank canvas.
+- **Mixer**: per-track volume, mute, and color, plus a master volume.
+- **Transport**: play, pause, stop, loop, tempo (40–240 BPM), 1–16 bar sheet length, and a bar·beat·step LCD. Space toggles play/pause.
+- **Audio lab**: upload an MP3/WAV and create approximate drum, piano or guitar stems using band-pass filtering, then use them as custom sounds. *This is simple filtering, not AI source separation.*
+- Light and dark themes (follows your system setting).
 
-The codebase is organized into clean, modular files:
-* `index.html`: Application HTML markup, UI containers, and layout structure[cite: 10].
-* `styles.css`: CSS style definitions, theme color variables, and responsive media queries[cite: 9].
-* `app.js`: Web Audio API synthesis engine, sound scheduling, track state, and UI event listeners[cite: 8].
+## Getting started
 
-## 🚀 Getting Started
+The app uses [ES modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules), which browsers block when a page is opened directly from disk (`file://`). Serve the folder over HTTP instead:
 
-1. Clone or download this repository to your local machine.
-2. Verify that `index.html`, `styles.css`, and `app.js` are in the same folder[cite: 10].
-3. Open `index.html` in any modern web browser that supports the Web Audio API.
+```bash
+# from the project root
+python3 -m http.server 8000
+# or
+npx serve .
+```
 
-## ⌨️ Controls & Shortcuts
+Then open <http://localhost:8000>.
 
-* **Spacebar**: Toggle play and pause[cite: 6, 10].
-* **Grid Editing**: Click or drag across grid cells to place or remove notes[cite: 6, 10].
-* **Sound Preview**: Click any instrument row label on the left sidebar to audition the sound[cite: 6, 10].
+Browsers also require a user gesture before audio can start, so the sound begins when you press **Play** or click a note.
+
+## Project structure
+
+```
+.
+├── index.html            Page markup (loads js/main.js as a module)
+├── styles.css            Themes, layout, piano-roll styling
+└── js/
+    ├── main.js           Entry point: wires everything together
+    ├── config.js         Shared constants (grid size, timing, defaults)
+    │
+    ├── audio/            Sound engine (no DOM access)
+    │   ├── context.js        AudioContext, master chain, session bus, noise buffer
+    │   ├── notes.js          Note names, pitch -> Hz, piano-roll row generation
+    │   ├── synth.js          Subtractive synth voice + sample-buffer player
+    │   ├── drums.js          Synthesized drum hits
+    │   ├── orchestra.js      Brass / woodwind / string patches
+    │   ├── patches.js        Piano / guitar / bass patches and preset names
+    │   ├── instruments.js    playInstrument(): picks the right engine for a track
+    │   └── stemExtractor.js  Band-pass "stem" extraction from uploaded audio
+    │
+    ├── state/            Application data
+    │   ├── tracks.js         Track definitions + per-track runtime state
+    │   └── store.js          Shared UI and transport state objects
+    │
+    ├── data/
+    │   └── genrePresets.js   Example patterns for each genre
+    │
+    ├── ui/               DOM rendering and user interaction
+    │   ├── pianoRoll.js      Grid rendering, header controls, note drawing
+    │   ├── channelStrips.js  Sidebar mixer (volume, mute, color, sound)
+    │   ├── genreSelector.js  Genre dropdown
+    │   └── audioLab.js       File upload and stem chips
+    │
+    ├── transport/        Playback
+    │   ├── scheduler.js      Lookahead note scheduler
+    │   ├── playback.js       Play / pause / stop + button states
+    │   ├── playhead.js       Playhead and LCD animation loop
+    │   └── controls.js       Transport buttons, loop, bar count, Space key
+    │
+    └── utils/
+        └── dom.js            $() query helper
+```
+
+### How the pieces fit together
+
+```
+ ui/*  ──edits──▶  state/tracks.js  ◀──reads──  transport/scheduler.js
+   │                (track.pattern)                      │
+   │                                                     ▼
+   └──────auditions───────▶ audio/instruments.js ◀──plays notes
+                                     │
+                                     ▼
+                    track bus → session bus → master → speakers
+```
+
+- **Patterns** are stored per track as `{ "<rowId>|<step>": lengthInSteps }`, e.g. `{ "kick|0": 1, "C4|8": 4 }`.
+- **Dependencies point one way**: `audio/` knows nothing about the UI; `ui/` and `transport/` use `audio/` and `state/`.
+- **Mutable state** lives on the `ui` and `transport` objects in `state/store.js` (ES module imports can't be reassigned, so values are properties on a shared object).
+- **Timing** uses a lookahead scheduler: a 25 ms timer queues notes that fall in the next 120 ms on the audio clock, so playback stays tight even if the page is busy. The visual playhead follows the audio clock separately.
+
+## Extending the app
+
+**Add a genre**: add an entry to `GENRE_PRESETS` in `js/data/genrePresets.js`. It shows up in the dropdown automatically.
+
+```js
+'My genre': {
+  bpm: 110,
+  build() {
+    placeNotes('drums', 'kick', [0, 8, 16, 24]);
+    placeNotes('bass', 'E1', [0, 16], 8);
+  },
+},
+```
+
+**Add a sound preset to piano, guitar or bass**: add a patch to the array in `js/audio/patches.js` and its name to `SOUND_PRESETS`. Patch fields are documented on `playSynthTone` in `js/audio/synth.js`.
+
+**Add an orchestral instrument**: add a row to `ORCHESTRAL_TRACK_CONFIGS` in `js/state/tracks.js` (id, name, MIDI range, color, three sound names) and three patches under the same id in `js/audio/orchestra.js`.
+
+**Add a new kind of instrument**: add the track in `js/state/tracks.js`, add a `--c-<id>` color in `styles.css`, and handle it in `js/audio/instruments.js`.
+
+## Browser support
+
+Any modern browser with Web Audio and ES module support (current Chrome, Edge, Firefox and Safari).
+
+## Limitations
+
+- Stem extraction is approximate band-pass filtering and will not cleanly separate real mixes.
+- Patterns are not saved; reloading the page resets to the Rock example.
+- Playback uses the browser's audio output only (no MIDI import/export or audio export yet).
+
+## License
+
+Add a license of your choice (for example MIT) before publishing.
